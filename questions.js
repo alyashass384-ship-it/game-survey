@@ -1,7 +1,7 @@
 // Общие настройки опроса (используются анкетой и админкой)
 window.SURVEY = {
-  topic: "ge2026-55fe9982006af90e",   // секретный канал для ответов
-  adminPassword: "game2026",           // пароль админки (можно поменять)
+  // куда отправляются ответы (Google Apps Script → Google Таблица)
+  endpoint: "https://script.google.com/macros/s/AKfycbws1JL-w0JBvyhfBE-5wVBx_aoMUalT1L-P8GwClMsSlM0kSbVHdqO8GFpq2anN_r9k/exec",
   questions: [
     {id:"platform", t:"На какой платформе ты играешь чаще всего?", type:"one",
      o:["PlayStation","PC","Xbox","Nintendo Switch","Смартфон","Другое"]},
