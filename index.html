@@ -129,6 +129,8 @@ function render(){
     t.onkeydown = e=>{ if(e.key==='Enter') go() };
   } else {
     app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>pick(q,b));
+    const nx = document.getElementById('next');
+    if(nx) nx.onclick = ()=>{ if((ans[q.id]||[]).length){ i++; render(); } };
   }
 }
 
