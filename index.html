@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Game Experience 2026 — опрос</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#191a4a; --bg2:#23256a; --ink:#f3f1ff; --dim:#a9a7d6;
+  --tri:#3fd4a6; --cir:#ff5a6e; --x:#6aa8ff; --sq:#f58fd6;
+  --line:rgba(243,241,255,.14);
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:radial-gradient(120% 90% at 85% -10%,var(--bg2),var(--bg) 60%);color:var(--ink);
+  font-family:Onest,system-ui,sans-serif;font-size:17px;line-height:1.5;
+  padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);overflow-x:hidden}
+.wrap{max-width:640px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding:28px 22px 32px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:28px}
+.logo{display:flex;gap:6px}
+.logo svg{width:18px;height:18px}
+.count{font-family:Unbounded,sans-serif;font-size:13px;color:var(--dim);letter-spacing:.02em}
+.bar{height:4px;background:var(--line);border-radius:4px;overflow:hidden;margin-bottom:36px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--tri),var(--x),var(--sq),var(--cir));transition:width .4s ease}
+main{flex:1;display:flex;flex-direction:column}
+h1{font-family:Unbounded,sans-serif;font-weight:800;font-size:clamp(34px,8vw,54px);line-height:1.02;letter-spacing:-.02em;margin-bottom:20px}
+h2{font-family:Unbounded,sans-serif;font-weight:700;font-size:clamp(22px,5vw,30px);line-height:1.18;letter-spacing:-.01em;margin-bottom:8px}
+.hint{color:var(--dim);font-size:15px;margin-bottom:22px}
+.lead{color:var(--dim);max-width:46ch;margin-bottom:32px}
+.opts{display:grid;gap:10px;margin-top:6px}
+.opt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px 16px;border-radius:14px;
+  border:1.5px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);font:inherit;cursor:pointer;
+  transition:border-color .15s,background .15s,transform .1s}
+.opt:hover{border-color:rgba(243,241,255,.35)}
+.opt:active{transform:scale(.985)}
+.opt:focus-visible,.btn:focus-visible,input:focus-visible{outline:3px solid var(--x);outline-offset:2px}
+.opt svg{flex:none;width:22px;height:22px}
+.opt.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent)}
+.opt .k{margin-left:auto;font-size:12px;color:var(--dim);font-family:Unbounded,sans-serif}
+input[type=text]{width:100%;padding:16px 18px;border-radius:14px;border:1.5px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);font:inherit}
+input::placeholder{color:#7d7bb0}
+.row{display:flex;gap:12px;margin-top:26px;align-items:center;flex-wrap:wrap}
+.btn{font-family:Unbounded,sans-serif;font-weight:700;font-size:15px;padding:15px 26px;border-radius:999px;border:0;cursor:pointer;background:var(--ink);color:var(--bg)}
+.btn[disabled]{opacity:.35;cursor:default}
+.ghost{background:transparent;color:var(--dim);border:1.5px solid var(--line)}
+.back{background:none;border:0;color:var(--dim);font:inherit;cursor:pointer;padding:8px 0}
+.err{color:var(--cir);margin-top:14px;font-size:15px}
+.shapes{display:flex;gap:18px;margin:6px 0 34px}
+.shapes svg{width:54px;height:54px}
+.pop svg{animation:pop .5s cubic-bezier(.3,1.6,.5,1) both}
+.pop svg:nth-child(2){animation-delay:.08s}.pop svg:nth-child(3){animation-delay:.16s}.pop svg:nth-child(4){animation-delay:.24s}
+@keyframes pop{from{transform:scale(0) rotate(-40deg);opacity:0}}
+.step{animation:in .28s ease both}
+@keyframes in{from{opacity:0;transform:translateX(18px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo" aria-hidden="true" id="logo"></div>
+    <div class="count" id="count"></div>
+  </header>
+  <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+  <main id="app"></main>
+</div>
+<script src="questions.js"></script>
+<script>
+const S = window.SURVEY, Q = S.questions;
+const SH = [
+  {c:'var(--tri)', s:'<svg viewBox="0 0 24 24"><path d="M12 3 22 20H2Z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/></svg>'},
+  {c:'var(--cir)', s:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>'},
+  {c:'var(--x)',   s:'<svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4 4 20" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>'},
+  {c:'var(--sq)',  s:'<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>'}
+];
+const shape = i => SH[i % 4];
+const color = (html,c) => html.replace('<svg','<svg style="color:'+c+'"');
+document.getElementById('logo').innerHTML = SH.map(x=>color(x.s,x.c)).join('');
+
+const app = document.getElementById('app'), bar = document.getElementById('bar'), count = document.getElementById('count');
+const ans = {}; let i = -1;
+
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+function progress(){
+  const p = i < 0 ? 0 : Math.min(1,(i)/Q.length);
+  bar.style.width = (p*100)+'%';
+  count.textContent = (i>=0 && i<Q.length) ? (i+1)+' из '+Q.length : '';
+}
+
+function intro(){
+  i=-1; progress();
+  app.innerHTML = `<div class="step">
+    <div class="shapes pop">${SH.map(x=>color(x.s,x.c)).join('')}</div>
+    <h1>Game Experience 2026</h1>
+    <p class="lead">Небольшое исследование для учебного проекта: как геймеры выбирают игры, платформы и формат покупки. ${Q.length} коротких вопросов, около двух минут. Опрос анонимный.</p>
+    <div class="row"><button class="btn" id="go">Начать опрос</button></div></div>`;
+  go.onclick = ()=>{i=0;render()};
+}
+
+function render(){
+  progress();
+  if(i>=Q.length) return send();
+  const q = Q[i];
+  let body = '';
+  if(q.type==='text'){
+    body = `<input type="text" id="txt" maxlength="200" placeholder="Твой ответ" value="${esc(ans[q.id]||'')}">
+    <div class="row"><button class="btn" id="next">Дальше</button>
+    <button class="btn ghost" id="skip">Пропустить</button></div>`;
+  } else {
+    const cur = q.type==='many' ? (ans[q.id]||[]) : [ans[q.id]];
+    body = `<div class="opts" role="${q.type==='many'?'group':'radiogroup'}">${q.o.map((o,k)=>{
+      const sh = shape(k), on = cur.includes(o);
+      return `<button class="opt${on?' on':''}" style="--c:${sh.c}" data-v="${esc(o)}" aria-pressed="${on}">${color(sh.s,sh.c)}<span>${esc(o)}</span>${k<9?`<span class="k">${k+1}</span>`:''}</button>`
+    }).join('')}</div>` + (q.type==='many'
+      ? `<div class="row"><button class="btn" id="next" ${cur.length?'':'disabled'}>Дальше</button></div>` : '');
+  }
+  app.innerHTML = `<div class="step"><h2>${esc(q.t)}</h2>${q.hint?`<p class="hint">${esc(q.hint)}</p>`:'<div style="height:14px"></div>'}${body}
+    ${i>0?'<div class="row"><button class="back" id="back">← Назад</button></div>':''}</div>`;
+
+  const back = document.getElementById('back'); if(back) back.onclick=()=>{i--;render()};
+  if(q.type==='text'){
+    const t = document.getElementById('txt'); t.focus();
+    const go = ()=>{ans[q.id]=t.value.trim(); i++; render()};
+    next.onclick = go; skip.onclick = ()=>{ans[q.id]=''; i++; render()};
+    t.onkeydown = e=>{ if(e.key==='Enter') go() };
+  } else {
+    app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>pick(q,b));
+  }
+}
+
+function pick(q,b){
+  const v = b.dataset.v;
+  if(q.type==='one'){
+    ans[q.id]=v;
+    app.querySelectorAll('.opt').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)});
+    setTimeout(()=>{i++;render()},230);
+  } else {
+    let a = ans[q.id]||[];
+    if(a.includes(v)) a=a.filter(x=>x!==v);
+    else { if(q.max && a.length>=q.max) return; a=[...a,v]; }
+    ans[q.id]=a;
+    b.classList.toggle('on',a.includes(v)); b.setAttribute('aria-pressed',a.includes(v));
+    next.disabled = !a.length;
+  }
+}
+
+document.addEventListener('keydown',e=>{
+  if(i<0||i>=Q.length||Q[i].type==='text') return;
+  const n = parseInt(e.key,10); if(!n) return;
+  const b = app.querySelectorAll('.opt')[n-1]; if(b) b.click();
+});
+
+async function send(){
+  bar.style.width='100%'; count.textContent='';
+  app.innerHTML = `<div class="step"><h2>Отправляем ответы…</h2></div>`;
+  const payload = {at:new Date().toISOString(), a:ans};
+  try{
+    const r = await fetch('https://ntfy.sh/'+S.topic,{method:'POST',body:JSON.stringify(payload)});
+    if(!r.ok) throw new Error(r.status);
+    app.innerHTML = `<div class="step"><div class="shapes pop">${SH.map(x=>color(x.s,x.c)).join('')}</div>
+      <h1>Спасибо!</h1><p class="lead">Ответы сохранены. Они очень помогут проекту.</p></div>`;
+  }catch(e){
+    app.innerHTML = `<div class="step"><h2>Ответы не отправились</h2>
+      <p class="err">Похоже, пропал интернет. Проверь соединение и нажми ещё раз — ответы не потеряются.</p>
+      <div class="row"><button class="btn" id="retry">Отправить ещё раз</button></div></div>`;
+    retry.onclick = send;
+  }
+}
+intro();
+</script>
+</body>
+</html>

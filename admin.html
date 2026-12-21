@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Админка — Game Experience 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#191a4a;--card:#22245f;--ink:#f3f1ff;--dim:#a9a7d6;--line:rgba(243,241,255,.14);
+ --tri:#3fd4a6;--cir:#ff5a6e;--x:#6aa8ff;--sq:#f58fd6}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:Onest,system-ui,sans-serif;font-size:15px;line-height:1.45;padding:24px 18px 40px}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-family:Unbounded,sans-serif;font-weight:800;font-size:26px;margin-bottom:4px}
+h2{font-family:Unbounded,sans-serif;font-weight:600;font-size:16px;margin:30px 0 14px}
+.sub{color:var(--dim);margin-bottom:22px}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px}
+.btn{font-family:Unbounded,sans-serif;font-weight:600;font-size:13px;padding:11px 18px;border-radius:999px;border:0;cursor:pointer;background:var(--ink);color:var(--bg)}
+.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn:focus-visible,input:focus-visible{outline:3px solid var(--x);outline-offset:2px}
+.big{font-family:Unbounded,sans-serif;font-size:40px;font-weight:800;line-height:1}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.q{background:var(--card);border-radius:14px;padding:16px}
+.q b{display:block;font-weight:600;margin-bottom:10px}
+.r{display:grid;grid-template-columns:1fr 40px;gap:8px;align-items:center;margin:6px 0;font-size:14px}
+.r .t{position:relative;padding:3px 8px;border-radius:6px;overflow:hidden}
+.r .t i{position:absolute;inset:0;width:0;background:var(--c);opacity:.28}
+.r .t span{position:relative}
+.r .n{text-align:right;color:var(--dim)}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;min-width:900px;width:100%}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;font-size:14px}
+th{color:var(--dim);font-weight:500;position:sticky;top:0;background:var(--card)}
+.login{max-width:360px;margin:12vh auto;text-align:center}
+.login input{width:100%;padding:14px;border-radius:12px;border:1.5px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);font:inherit;margin:18px 0 12px}
+.err{color:var(--cir);min-height:22px}
+.note{color:var(--dim);font-size:13px;margin-top:10px;max-width:70ch}
+.empty{background:var(--card);border-radius:14px;padding:22px;color:var(--dim)}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script src="questions.js"></script>
+<script>
+const S=window.SURVEY,Q=S.questions,KEY='ge2026_answers',app=document.getElementById('app');
+const COLORS=['var(--tri)','var(--cir)','var(--x)','var(--sq)'];
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}}
+function save(d){try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}}
+
+function login(){
+  app.innerHTML=`<div class="login"><h1>Админка</h1><p class="sub">Game Experience 2026</p>
+  <input type="password" id="pw" placeholder="Пароль" autocomplete="current-password">
+  <div class="err" id="er"></div><button class="btn" id="ok">Войти</button></div>`;
+  const go=()=>{ if(pw.value===S.adminPassword){sessionStorage.setItem('ge_ok','1');main()} else er.textContent='Неверный пароль' };
+  ok.onclick=go; pw.onkeydown=e=>{if(e.key==='Enter')go()}; pw.focus();
+}
+
+async function fetchNew(){
+  const store=load();
+  const r=await fetch('https://ntfy.sh/'+S.topic+'/json?poll=1&since=all');
+  if(!r.ok) throw new Error(r.status);
+  const txt=await r.text();
+  txt.split('\n').forEach(l=>{ if(!l.trim())return;
+    try{const m=JSON.parse(l); if(m.event!=='message')return;
+      const p=JSON.parse(m.message); store[m.id]={at:p.at||new Date(m.time*1000).toISOString(),a:p.a||{}};
+    }catch(e){} });
+  save(store); return store;
+}
+
+function fmt(v){return Array.isArray(v)?v.join(', '):(v||'—')}
+
+function draw(store,status){
+  const rows=Object.values(store).sort((a,b)=>b.at.localeCompare(a.at));
+  const choice=Q.filter(q=>q.type!=='text');
+  app.innerHTML=`<h1>Ответы</h1><p class="sub">Game Experience 2026</p>
+  <div class="top"><span class="big">${rows.length}</span><span class="sub" style="margin:0 12px 0 4px">ответ(ов)</span>
+  <button class="btn" id="ref">Обновить</button><button class="btn ghost" id="csv">Скачать для Excel</button>
+  <button class="btn ghost" id="out">Выйти</button></div>
+  <p class="note">${esc(status)}</p>
+  ${rows.length?`
+  <h2>Все ответы</h2>
+  <div class="tbl"><table><thead><tr><th>Когда</th>${Q.map(q=>`<th>${esc(q.t)}</th>`).join('')}</tr></thead>
+  <tbody>${rows.map(r=>`<tr><td>${esc(new Date(r.at).toLocaleString('ru-RU'))}</td>${Q.map(q=>`<td>${esc(fmt(r.a[q.id]))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+  <h2>Статистика</h2>
+  <div class="stats">${choice.map(q=>{
+    const c={};q.o.forEach(o=>c[o]=0);
+    rows.forEach(r=>{const v=r.a[q.id];(Array.isArray(v)?v:[v]).forEach(x=>{if(x in c)c[x]++})});
+    const mx=Math.max(1,...Object.values(c));
+    return `<div class="q"><b>${esc(q.t)}</b>${q.o.map((o,k)=>`<div class="r"><div class="t" style="--c:${COLORS[k%4]}"><i style="width:${c[o]/mx*100}%"></i><span>${esc(o)}</span></div><div class="n">${c[o]}</div></div>`).join('')}</div>`
+  }).join('')}</div>`
+  :`<div class="empty">Ответов пока нет. Отправь ссылку на опрос и нажми «Обновить», когда его пройдут.</div>`}`;
+  ref.onclick=refresh; csv.onclick=()=>exportCsv(rows);
+  out.onclick=()=>{sessionStorage.removeItem('ge_ok');login()};
+}
+
+function exportCsv(rows){
+  const cell=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  const lines=[['Когда',...Q.map(q=>q.t)].map(cell).join(';')];
+  rows.forEach(r=>lines.push([new Date(r.at).toLocaleString('ru-RU'),...Q.map(q=>fmt(r.a[q.id]))].map(cell).join(';')));
+  const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='game-experience-2026.csv';a.click();
+}
+
+async function refresh(){
+  draw(load(),'Загружаем новые ответы…');
+  try{const s=await fetchNew();draw(s,'Обновлено: '+new Date().toLocaleTimeString('ru-RU')+'. Новые ответы хранятся в сервисе 12 часов, а здесь сохраняются после каждого открытия админки.')}
+  catch(e){draw(load(),'Не удалось загрузить новые ответы. Проверь интернет и нажми «Обновить». Показаны сохранённые ранее.')}
+}
+function main(){refresh()}
+sessionStorage.getItem('ge_ok')?main():login();
+</script>
+</body>
+</html>
